@@ -1,1 +1,9 @@
 python-dotenv
+html
+pathlib
+data_fetcher
+json
+os
+shutil
+sqlite3
+urllib
