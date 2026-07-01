@@ -7,7 +7,10 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import quote_plus
 from urllib.request import Request, urlopen
 
-from dotenv import load_dotenv
+try:
+    from dotenv import load_dotenv
+except ModuleNotFoundError:
+    load_dotenv = None
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -17,8 +20,36 @@ ANIMALS_FILE = DATA_DIR / "animals_data.json"
 SEARCH_HISTORY_DB_FILE = DATA_DIR / "animal_search_history.sqlite3"
 API_TIMEOUT_SECONDS = 10
 
-load_dotenv(BASE_DIR / ".env")
-load_dotenv(BASE_DIR / "nijas.env")
+def _load_env_file(env_path):
+    if not env_path.exists():
+        return
+
+    bare_token = None
+    with open(env_path, "r", encoding="utf-8") as file:
+        for raw_line in file:
+            line = raw_line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                if line and bare_token is None:
+                    bare_token = line
+                continue
+
+            key, value = line.split("=", 1)
+            key = key.strip()
+            value = value.strip().strip('"').strip("'")
+
+            if key and key not in os.environ:
+                os.environ[key] = value
+
+    if bare_token and env_path.name == "nijas.env" and not os.getenv("NINJAS_API_KEY"):
+        os.environ["NINJAS_API_KEY"] = bare_token
+
+
+if load_dotenv is None:
+    _load_env_file(BASE_DIR / ".env")
+    _load_env_file(BASE_DIR / "nijas.env")
+else:
+    load_dotenv(BASE_DIR / ".env")
+    load_dotenv(BASE_DIR / "nijas.env")
 
 ANIMAL_TABLE_COLUMNS = [
     ("id", "INTEGER PRIMARY KEY AUTOINCREMENT"),
