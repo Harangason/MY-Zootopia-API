@@ -1,0 +1,4 @@
+.env
+nijas.env
+__pycache__/
+*.pyc
